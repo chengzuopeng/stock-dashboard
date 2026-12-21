@@ -12,6 +12,7 @@ import { useBoardData, useAppSettings } from '@/contexts';
 import { getAllQuotesByCodes, getIndustryConstituents } from '@/services/sdk';
 import { selectAllCodes, watchlistStore } from '@/services/watchlistStore';
 import { formatPercent, formatAmount } from '@/utils/format';
+import { selectPrimaryIndustries } from '@/utils/boards';
 import type { FullQuote } from 'stock-sdk';
 import type { HeatmapConfig } from '@/types';
 import { LazyEChart } from '@/components/charts/LazyEChart';
@@ -200,6 +201,11 @@ export function Heatmap() {
       ? 'totalMarketCap'
       : config.sizeField;
 
+  const primaryIndustryList = useMemo(
+    () => selectPrimaryIndustries(industryList),
+    [industryList]
+  );
+
   // 构建 Treemap 数据
   const treemapData = useMemo(() => {
     const tileColor = (item: HeatmapItem) =>
@@ -210,7 +216,7 @@ export function Heatmap() {
         .slice(0, config.topK);
 
     if (config.dimension === 'industry') {
-      return topBoards(industryList).map((item) => ({
+      return topBoards(primaryIndustryList).map((item) => ({
         name: item.name || '未知',
         value: getSizeValue(item, effectiveSizeField),
         code: item.code,
@@ -262,7 +268,7 @@ export function Heatmap() {
   }, [
     config.dimension,
     config.topK,
-    industryList,
+    primaryIndustryList,
     conceptList,
     stockQuotes,
     effectiveColorField,
