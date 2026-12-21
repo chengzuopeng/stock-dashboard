@@ -12,30 +12,46 @@ export interface AnalysisProgress {
   stage: string;
 }
 
-// 涨跌停幅度按板块区分：创业板/科创板 20%、北交所 30%、主板 ST 5%、其余 10%；
-// 创业板/科创板的 ST 仍按 20%，所以先判板块再判 ST
+// 涨跌停幅度按板块区分：创业板/科创板 20%、北交所 30%、主板 10%（2025-07-07 起主板 ST 同为 10%）
 const LIMIT_TOLERANCE = 0.2;
+const LIMIT_PRICE_EPSILON = 0.005;
 
-export function getLimitPercent(code: string, name: string): number {
+export function getLimitPercent(code: string): number {
   const { symbol } = parseStockCode(code);
   if (/^(300|301|688|689)/.test(symbol)) return 20;
   if (/^(4|8|92)/.test(symbol)) return 30;
-  if (name.includes('ST')) return 5;
   return 10;
 }
 
-export function isLimitUp(
-  quote: Pick<FullQuote, 'code' | 'name'> & { changePercent: number | null }
-): boolean {
-  if (quote.changePercent === null) return false;
-  return quote.changePercent >= getLimitPercent(quote.code, quote.name) - LIMIT_TOLERANCE;
+type LimitQuote = Pick<FullQuote, 'code' | 'name'> & {
+  changePercent: number | null;
+  price?: number | null;
+  limitUp?: number | null;
+  limitDown?: number | null;
+};
+
+function resolveLimitPrice(limitPrice: number | null | undefined): number | null {
+  return typeof limitPrice === 'number' && limitPrice > 0 ? limitPrice : null;
 }
 
-export function isLimitDown(
-  quote: Pick<FullQuote, 'code' | 'name'> & { changePercent: number | null }
-): boolean {
+export function isLimitUp(quote: LimitQuote): boolean {
+  if (quote.price === 0) return false;
+  const limitPrice = resolveLimitPrice(quote.limitUp);
+  if (typeof quote.price === 'number' && limitPrice !== null) {
+    return quote.price >= limitPrice - LIMIT_PRICE_EPSILON;
+  }
   if (quote.changePercent === null) return false;
-  return quote.changePercent <= -(getLimitPercent(quote.code, quote.name) - LIMIT_TOLERANCE);
+  return quote.changePercent >= getLimitPercent(quote.code) - LIMIT_TOLERANCE;
+}
+
+export function isLimitDown(quote: LimitQuote): boolean {
+  if (quote.price === 0) return false;
+  const limitPrice = resolveLimitPrice(quote.limitDown);
+  if (typeof quote.price === 'number' && limitPrice !== null) {
+    return quote.price <= limitPrice + LIMIT_PRICE_EPSILON;
+  }
+  if (quote.changePercent === null) return false;
+  return quote.changePercent <= -(getLimitPercent(quote.code) - LIMIT_TOLERANCE);
 }
 
 export interface TimelinePoint {
@@ -147,6 +163,8 @@ async function mapWithConcurrency<T, R>(
   const results: R[] = [];
   let cursor = 0;
   let completed = 0;
+  let failed = 0;
+  let firstError: unknown;
 
   const worker = async () => {
     while (true) {
@@ -159,7 +177,20 @@ async function mapWithConcurrency<T, R>(
         return;
       }
 
-      const result = await mapper(items[currentIndex], currentIndex);
+      let result: R;
+      try {
+        result = await mapper(items[currentIndex], currentIndex);
+      } catch (error) {
+        if (isAnalysisAborted(error) || options?.signal?.aborted) {
+          throw isAnalysisAborted(error) ? error : new AnalysisAbortError();
+        }
+        failed += 1;
+        firstError ??= error;
+        console.error('[analysis] item failed:', error);
+        completed += 1;
+        options?.onProgress?.(completed, items.length);
+        continue;
+      }
 
       throwIfAborted(options?.signal);
       results.push(result);
@@ -171,6 +202,10 @@ async function mapWithConcurrency<T, R>(
   await Promise.all(
     Array.from({ length: Math.min(concurrency, items.length) }, () => worker())
   );
+
+  if (items.length > 0 && failed === items.length) {
+    throw firstError;
+  }
 
   return results;
 }
@@ -450,6 +485,8 @@ export async function scanSignalPool(
       if (matchedSignals.length === 0) {
         return null;
       }
+
+      throwIfAborted(options?.signal);
 
       const result: ScannerSignalResult = {
         code: stock.code,

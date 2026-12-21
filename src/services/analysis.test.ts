@@ -4,30 +4,43 @@ import { calculateTimelineStrength, getLimitPercent, isLimitDown, isLimitUp } fr
 
 describe('getLimitPercent', () => {
   it('uses board-specific limits', () => {
-    expect(getLimitPercent('sh600000', '样例')).toBe(10);
-    expect(getLimitPercent('sz300750', '样例')).toBe(20);
-    expect(getLimitPercent('sh688981', '样例')).toBe(20);
-    expect(getLimitPercent('bj920002', '样例')).toBe(30);
-    expect(getLimitPercent('bj430047', '样例')).toBe(30);
-  });
-
-  it('applies the ST limit on the main board only', () => {
-    expect(getLimitPercent('sz000001', '*ST样例')).toBe(5);
-    expect(getLimitPercent('sz300001', 'ST样例')).toBe(20);
+    expect(getLimitPercent('sh600000')).toBe(10);
+    expect(getLimitPercent('sz300750')).toBe(20);
+    expect(getLimitPercent('sh688981')).toBe(20);
+    expect(getLimitPercent('bj920002')).toBe(30);
+    expect(getLimitPercent('bj430047')).toBe(30);
   });
 });
 
 describe('isLimitUp / isLimitDown', () => {
-  it('treats values within tolerance of the limit as limit moves', () => {
+  it('prefers the quote limit price when it is available', () => {
+    const quote = {
+      code: 'sh600165',
+      name: '*ST样例',
+      changePercent: 6,
+      price: 2.6,
+      limitUp: 2.6,
+      limitDown: 2.13,
+    };
+    expect(isLimitUp(quote)).toBe(true);
+    expect(isLimitUp({ ...quote, price: 2.55 })).toBe(false);
+    expect(isLimitDown({ ...quote, price: 2.13 })).toBe(true);
+    expect(isLimitDown({ ...quote, price: 2.14 })).toBe(false);
+  });
+
+  it('falls back to the change percent tolerance without limit prices', () => {
     expect(isLimitUp({ code: 'sh600000', name: '样例', changePercent: 9.95 })).toBe(true);
     expect(isLimitUp({ code: 'sh600000', name: '样例', changePercent: 9.5 })).toBe(false);
     expect(isLimitUp({ code: 'sz300001', name: '样例', changePercent: 10 })).toBe(false);
     expect(isLimitDown({ code: 'sz300001', name: '样例', changePercent: -19.9 })).toBe(true);
   });
 
-  it('ignores missing change percent', () => {
+  it('ignores missing or zero prices and change percent', () => {
     expect(isLimitUp({ code: 'sh600000', name: '样例', changePercent: null })).toBe(false);
     expect(isLimitDown({ code: 'sh600000', name: '样例', changePercent: null })).toBe(false);
+    expect(
+      isLimitUp({ code: 'sh600000', name: '样例', changePercent: 10, price: 0, limitUp: 0 })
+    ).toBe(false);
   });
 });
 
