@@ -55,6 +55,7 @@ export function Header() {
 
   const cancelPendingSearch = useCallback(() => {
     searchSeqRef.current += 1;
+    setIsLoading(false);
     if (debounceRef.current) {
       clearTimeout(debounceRef.current);
       debounceRef.current = null;
@@ -101,12 +102,13 @@ export function Header() {
   }, []);
 
   const doSearch = useCallback(async (kw: string) => {
+    const seq = ++searchSeqRef.current;
     if (!kw.trim()) {
       setResults([]);
+      setIsLoading(false);
       return;
     }
 
-    const seq = ++searchSeqRef.current;
     setIsLoading(true);
     try {
       const data = await searchApi(kw);
