@@ -2,7 +2,7 @@
  * 自选管理页
  */
 
-import { useState, useCallback, useMemo } from 'react';
+import { useState, useCallback, useMemo, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
@@ -25,8 +25,9 @@ import { Card, Button, Loading, Empty, useToast } from '@/components/common';
 import { usePolling, useWatchlistState } from '@/hooks';
 import { useAppSettings } from '@/contexts';
 import { getAllQuotesByCodes } from '@/services/sdk';
+import { formatAlertRule } from '@/services/alerts';
 import { getTableColumns, saveTableColumns } from '@/services/storage';
-import { watchlistActions, watchlistStore } from '@/services/watchlistStore';
+import { watchlistActions } from '@/services/watchlistStore';
 import {
   formatPrice,
   formatPercent,
@@ -35,7 +36,7 @@ import {
   getChangeColorClass,
   normalizeStockCode,
 } from '@/utils/format';
-import type { AlertRule, ColumnConfig } from '@/types';
+import type { ColumnConfig } from '@/types';
 import type { FullQuote } from 'stock-sdk';
 import styles from './Watchlist.module.css';
 
@@ -69,54 +70,6 @@ function createInitialColumns() {
     ...column,
     ...storedColumns.find((item) => item.key === column.key),
   }));
-}
-
-function matchesAlertRule(rule: AlertRule, quote: FullQuote) {
-  // SDK 对空行情字段一律填 0，price=0 的行触发的告警全是误报（停牌/退市/脏数据）
-  if (!quote.price) {
-    return false;
-  }
-  switch (rule.type) {
-    case 'price_gte':
-      return quote.price >= rule.value;
-    case 'price_lte':
-      return quote.price <= rule.value;
-    case 'change_percent_gte':
-      return quote.changePercent >= rule.value;
-    case 'change_percent_lte':
-      return quote.changePercent <= rule.value;
-    case 'amount_gte':
-      return (quote.amount ?? 0) >= rule.value;
-    case 'near_limit_up':
-      return quote.limitUp !== null && quote.price >= quote.limitUp * (1 - rule.value / 100);
-    case 'near_limit_down':
-      return (
-        quote.limitDown !== null && quote.price <= quote.limitDown * (1 + rule.value / 100)
-      );
-    default:
-      return false;
-  }
-}
-
-function formatAlertRule(rule: AlertRule) {
-  switch (rule.type) {
-    case 'price_gte':
-      return `价格 >= ${rule.value}`;
-    case 'price_lte':
-      return `价格 <= ${rule.value}`;
-    case 'change_percent_gte':
-      return `涨幅 >= ${rule.value}%`;
-    case 'change_percent_lte':
-      return `涨幅 <= ${rule.value}%`;
-    case 'amount_gte':
-      return `成交额 >= ${rule.value}`;
-    case 'near_limit_up':
-      return `接近涨停 ${rule.value}%`;
-    case 'near_limit_down':
-      return `接近跌停 ${rule.value}%`;
-    default:
-      return rule.type;
-  }
 }
 
 export function Watchlist() {
@@ -189,14 +142,21 @@ export function Watchlist() {
     return !group || group.codes.length === 0;
   }, [groups, activeGroupId]);
 
+  const fetchSeqRef = useRef(0);
+
   // 加载行情
   const fetchQuotes = useCallback(async () => {
+    const seq = ++fetchSeqRef.current;
     if (normalizedActiveCodes.length === 0) {
       return;
     }
 
     try {
       const data = await getAllQuotesByCodes(normalizedActiveCodes);
+      if (seq !== fetchSeqRef.current) {
+        return;
+      }
+
       const map = new Map<string, FullQuote>();
 
       // 使用标准化后的代码作为 key
@@ -212,51 +172,14 @@ export function Watchlist() {
 
       setQuotes(map);
       setQuotesError(false);
-
-      const now = Date.now();
-      const triggered: AlertRule[] = [];
-
-      watchlistStore
-        .getSnapshot()
-        .alerts.filter((rule) => rule.enabled)
-        .forEach((rule) => {
-          const normalized = normalizeStockCode(rule.code);
-          const currentQuote = map.get(normalized);
-          if (!currentQuote) {
-            return;
-          }
-
-          if (now - rule.lastTriggeredAt < rule.cooldownSec * 1000) {
-            return;
-          }
-
-          if (!matchesAlertRule(rule, currentQuote)) {
-            return;
-          }
-
-          triggered.push(rule);
-        });
-
-      if (triggered.length > 0) {
-        watchlistActions.markAlertsTriggered(
-          triggered.map((rule) => rule.id),
-          now
-        );
-      }
-
-      // 超限聚合成一条：全部规则都已写 lastTriggeredAt（冷却语义一致），不逐条轰炸
-      const MAX_ALERT_TOASTS = 2;
-      triggered.slice(0, MAX_ALERT_TOASTS).forEach((rule) => {
-        toast.info(`${rule.name} 触发告警: ${formatAlertRule(rule)}`);
-      });
-      if (triggered.length > MAX_ALERT_TOASTS) {
-        toast.info(`另有 ${triggered.length - MAX_ALERT_TOASTS} 条告警触发，详见告警面板`);
-      }
     } catch (error) {
+      if (seq !== fetchSeqRef.current) {
+        return;
+      }
       console.error('Fetch quotes error:', error);
       setQuotesError(true);
     }
-  }, [normalizedActiveCodes, toast]);
+  }, [normalizedActiveCodes]);
 
   // 轮询（优化：从 5s 改为 10s，减少 API 请求）
   usePolling(fetchQuotes, {
@@ -266,11 +189,28 @@ export function Watchlist() {
     refreshKey: normalizedActiveCodes.join(','),
   });
 
+  const handleSelectGroup = useCallback(
+    (groupId: string) => {
+      if (groupId === activeGroupId) {
+        setSelectedGroupId(groupId);
+        return;
+      }
+      setSelectedGroupId(groupId);
+      setSelectedStocks(new Set());
+      setShowSelectMode(false);
+      setDraggedCode(null);
+      setDragPreviewCodes(null);
+      setQuotesError(false);
+      fetchSeqRef.current += 1;
+    },
+    [activeGroupId]
+  );
+
   // 创建分组
   const handleCreateGroup = () => {
     if (!newGroupName.trim()) return;
     const newGroup = watchlistActions.createGroup(newGroupName.trim());
-    setSelectedGroupId(newGroup.id);
+    handleSelectGroup(newGroup.id);
     setNewGroupName('');
   };
 
@@ -281,13 +221,18 @@ export function Watchlist() {
       watchlistActions.deleteGroup(groupId);
       if (activeGroupId === groupId) {
         setSelectedGroupId('default');
+        setSelectedStocks(new Set());
+        setShowSelectMode(false);
       }
     }
   };
 
   // 重命名分组
   const handleRenameGroup = (groupId: string, name: string) => {
-    watchlistActions.renameGroup(groupId, name);
+    const trimmed = name.trim();
+    if (trimmed) {
+      watchlistActions.renameGroup(groupId, trimmed);
+    }
     setEditingGroup(null);
   };
 
@@ -491,7 +436,7 @@ export function Watchlist() {
             <div
               key={group.id}
               className={`${styles.groupItem} ${activeGroupId === group.id ? styles.active : ''}`}
-              onClick={() => setSelectedGroupId(group.id)}
+              onClick={() => handleSelectGroup(group.id)}
             >
               {editingGroup === group.id ? (
                 <input
@@ -709,7 +654,7 @@ export function Watchlist() {
               <div className={styles.stockTable}>
                 <div className={styles.tableHeader}>
                   {showSelectMode && <span className={styles.colSelect}></span>}
-                  {sortField === 'default' && <span className={styles.colDrag}></span>}
+                  {sortField === 'default' && !showSelectMode && <span className={styles.colDrag}></span>}
                   {visibleColumns.includes('name') && (
                     <span className={styles.colName}>名称/代码</span>
                   )}
