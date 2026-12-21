@@ -326,12 +326,25 @@ function StockCard({
         transition: { duration: 0.2 },
       }}
       onClick={handleCardClick}
+      role="button"
+      tabIndex={0}
+      onKeyDown={(event) => {
+        if (event.target !== event.currentTarget) return;
+        if (event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault();
+          handleCardClick();
+        }
+      }}
     >
       <div className={styles.stockHeader}>
         <div className={styles.stockInfo}>
           <div className={styles.stockNameRow}>
             {showSelect && (
-              <button className={styles.selectBtn} onClick={handleSelectClick}>
+              <button
+                className={styles.selectBtn}
+                onClick={handleSelectClick}
+                aria-label={isSelected ? `取消选择 ${stock.name}` : `选择 ${stock.name}`}
+              >
                 {isSelected ? <CheckSquare size={16} /> : <Square size={16} />}
               </button>
             )}
@@ -402,6 +415,7 @@ function StockCard({
           }
         }}
         disabled={inWatchlist}
+        aria-label={inWatchlist ? `${stock.name} 已在自选` : `将 ${stock.name} 加入自选`}
       >
         {inWatchlist ? <Check size={14} /> : <Plus size={14} />}
         {inWatchlist ? '已自选' : '加自选'}
@@ -744,6 +758,15 @@ export function EndOfDayPicker() {
               <motion.div
                 className={`${styles.filterCard} ${isEditing ? styles.editing : ''}`}
                 onClick={() => !isEditing && setIsEditing(true)}
+                role={!isEditing ? 'button' : undefined}
+                tabIndex={!isEditing ? 0 : undefined}
+                onKeyDown={(event) => {
+                  if (event.target !== event.currentTarget) return;
+                  if (!isEditing && (event.key === 'Enter' || event.key === ' ')) {
+                    event.preventDefault();
+                    setIsEditing(true);
+                  }
+                }}
                 initial={{ opacity: 0, y: 30 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.5, delay: 0.2 }}

@@ -104,7 +104,7 @@
 .topNButton:hover {
   color: var(--text-primary);
   border-color: var(--border-strong);
-  background: rgba(255, 255, 255, 0.08);
+  background: var(--hover-bg-strong);
 }
 
 .topNButton.active {
@@ -183,8 +183,10 @@
   display: flex;
   align-items: center;
   gap: var(--spacing-md);
-  padding: var(--spacing-md) 0;
+  margin: 0 calc(-1 * var(--spacing-sm));
+  padding: var(--spacing-md) var(--spacing-sm);
   border-bottom: 1px solid var(--border-secondary);
+  border-radius: var(--radius-md);
   cursor: pointer;
   transition: background var(--transition-fast);
 }
@@ -194,10 +196,7 @@
 }
 
 .resultItem:hover {
-  background: rgba(255, 255, 255, 0.04);
-  margin: 0 calc(-1 * var(--spacing-sm));
-  padding: var(--spacing-md) var(--spacing-sm);
-  border-radius: var(--radius-md);
+  background: var(--hover-bg);
 }
 
 .resultInfo {
@@ -249,6 +248,12 @@
   border-radius: var(--radius-sm);
   opacity: 0;
   transition: all var(--transition-fast);
+}
+
+@media (hover: none) {
+  .addBtn {
+    opacity: 1;
+  }
 }
 
 .resultItem:hover .addBtn {

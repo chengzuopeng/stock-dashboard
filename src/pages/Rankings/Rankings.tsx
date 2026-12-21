@@ -98,6 +98,14 @@ export function Rankings() {
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ delay: index * 0.02 }}
                     onClick={() => handleBoardClick(item.code, section.type)}
+                    role="button"
+                    tabIndex={0}
+                    onKeyDown={(event) => {
+                      if (event.key === 'Enter' || event.key === ' ') {
+                        event.preventDefault();
+                        handleBoardClick(item.code, section.type);
+                      }
+                    }}
                   >
                     <span className={styles.colRank}>
                       <span className={`${styles.rankNum} ${index < 3 ? styles.top3 : ''}`}>

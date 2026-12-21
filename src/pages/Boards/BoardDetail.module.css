@@ -171,7 +171,8 @@
   display: grid;
   grid-template-columns: 50px 2fr 80px 80px 100px 80px 60px 60px;
   gap: var(--spacing-sm);
-  padding: var(--spacing-sm) 0;
+  margin: 0 calc(-1 * var(--spacing-lg));
+  padding: var(--spacing-sm) var(--spacing-lg);
   border-bottom: 1px solid var(--border-primary);
   font-size: var(--font-size-xs);
   color: var(--text-tertiary);
@@ -188,16 +189,16 @@
   display: grid;
   grid-template-columns: 50px 2fr 80px 80px 100px 80px 60px 60px;
   gap: var(--spacing-sm);
-  padding: var(--spacing-sm) 0;
+  margin: 0 calc(-1 * var(--spacing-lg));
+  padding: var(--spacing-sm) var(--spacing-lg);
   border-bottom: 1px solid var(--border-secondary);
+  border-radius: var(--radius-md);
   cursor: pointer;
   transition: background var(--transition-fast);
 }
 
 .tableRow:hover {
-  background: var(--bg-tertiary);
-  margin: 0 calc(-1 * var(--spacing-lg));
-  padding: var(--spacing-sm) var(--spacing-lg);
+  background: var(--hover-bg);
 }
 
 .colRank {
@@ -271,6 +272,12 @@
   border-radius: var(--radius-sm);
   opacity: 0;
   transition: all var(--transition-fast);
+}
+
+@media (hover: none) {
+  .addBtn {
+    opacity: 1;
+  }
 }
 
 .tableRow:hover .addBtn {

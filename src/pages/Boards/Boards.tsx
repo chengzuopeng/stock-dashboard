@@ -90,6 +90,14 @@ export function Boards() {
                 animate={{ opacity: 1, scale: 1 }}
                 transition={{ delay: Math.min(index, 20) * 0.02 }}
                 onClick={() => handleBoardClick(item.code)}
+                role="button"
+                tabIndex={0}
+                onKeyDown={(event) => {
+                  if (event.key === 'Enter' || event.key === ' ') {
+                    event.preventDefault();
+                    handleBoardClick(item.code);
+                  }
+                }}
               >
                 <div className={styles.boardHeader}>
                   <span className={styles.boardRank}>{item.rank}</span>

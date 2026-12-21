@@ -573,6 +573,14 @@ export function Scanner() {
                     key={`${item.routeCode}-${item.signal}`}
                     className={styles.resultItem}
                     onClick={() => handleStockClick(item.routeCode)}
+                    role="button"
+                    tabIndex={0}
+                    onKeyDown={(event) => {
+                      if (event.key === 'Enter' || event.key === ' ') {
+                        event.preventDefault();
+                        handleStockClick(item.routeCode);
+                      }
+                    }}
                   >
                     <div className={styles.resultInfo}>
                       <span className={styles.resultName}>{item.name}</span>
@@ -591,6 +599,7 @@ export function Scanner() {
                         }
                       }}
                       disabled={isInWatchlist(item.routeCode)}
+                      aria-label={isInWatchlist(item.routeCode) ? `${item.name} 已在自选` : `将 ${item.name} 加入自选`}
                     >
                       {isInWatchlist(item.routeCode) ? <Check size={14} /> : <Plus size={14} />}
                     </button>

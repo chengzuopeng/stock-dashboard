@@ -356,7 +356,12 @@ export function BoardDetail() {
         initial={{ opacity: 0, y: -20 }}
         animate={{ opacity: 1, y: 0 }}
       >
-        <button className={styles.backBtn} onClick={() => navigate(-1)}>
+        <button
+          className={styles.backBtn}
+          onClick={() => navigate(-1)}
+          aria-label="返回"
+          title="返回"
+        >
           <ArrowLeft size={20} />
         </button>
 
@@ -506,6 +511,14 @@ export function BoardDetail() {
                   key={stock.code}
                   className={styles.tableRow}
                   onClick={() => handleStockClick(stock.code)}
+                  role="button"
+                  tabIndex={0}
+                  onKeyDown={(event) => {
+                    if (event.key === 'Enter' || event.key === ' ') {
+                      event.preventDefault();
+                      handleStockClick(stock.code);
+                    }
+                  }}
                 >
                   <span className={styles.colRank}>
                     <span className={`${styles.rankNum} ${stock.rank <= 3 ? styles.top3 : ''}`}>
