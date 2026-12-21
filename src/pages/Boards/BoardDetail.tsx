@@ -2,7 +2,7 @@
  * 板块详情页
  */
 
-import { useState, useEffect, useEffectEvent, useCallback, useMemo } from 'react';
+import { useState, useEffect, useEffectEvent, useCallback, useMemo, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { ArrowLeft, Plus, Check } from 'lucide-react';
@@ -28,6 +28,7 @@ import {
   formatTurnover,
   formatYuanAmount,
   getChangeColorClass,
+  yearsAgoYmd,
 } from '@/utils/format';
 import type {
   IndustryBoardConstituent,
@@ -48,6 +49,18 @@ const KLINE_PERIODS = [
   { key: 'weekly', label: '周K' },
   { key: 'monthly', label: '月K' },
 ];
+
+type KlinePeriodKey = 'daily' | 'weekly' | 'monthly';
+
+const KLINE_WINDOW_YEARS: Record<KlinePeriodKey, number> = {
+  daily: 1,
+  weekly: 2,
+  monthly: 6,
+};
+
+function getKlineStartDate(period: KlinePeriodKey): string {
+  return yearsAgoYmd(KLINE_WINDOW_YEARS[period]);
+}
 
 export function BoardDetail() {
   const { type, code } = useParams<{ type: 'industry' | 'concept'; code: string }>();
@@ -91,13 +104,25 @@ export function BoardDetail() {
     }
   }, [code, isIndustry]);
 
+  const klinePeriodRef = useRef(klinePeriod as KlinePeriodKey);
+
+  useEffect(() => {
+    klinePeriodRef.current = klinePeriod as KlinePeriodKey;
+  }, [klinePeriod]);
+
   // 加载 K 线
   const fetchKline = useCallback(async () => {
     if (!code) return;
+    const requestPeriod = klinePeriod as KlinePeriodKey;
     try {
+      const options: { period: KlinePeriodKey; startDate: string } = {
+        period: requestPeriod,
+        startDate: getKlineStartDate(requestPeriod),
+      };
       const data = isIndustry
-        ? await getIndustryKline(code, { period: klinePeriod as 'daily' | 'weekly' | 'monthly' })
-        : await getConceptKline(code, { period: klinePeriod as 'daily' | 'weekly' | 'monthly' });
+        ? await getIndustryKline(code, options)
+        : await getConceptKline(code, options);
+      if (klinePeriodRef.current !== requestPeriod) return;
       // 只保留最近 60 条 K 线数据
       setKlineData(data.slice(-60));
     } catch (error) {
