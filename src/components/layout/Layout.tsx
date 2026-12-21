@@ -2,6 +2,7 @@
  * 应用主布局
  */
 
+import { useCallback, useEffect, useState } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
 import { Sidebar } from './Sidebar';
 import { Header } from './Header';
@@ -12,11 +13,26 @@ import styles from './Layout.module.css';
 export function Layout() {
   const location = useLocation();
   useAlertWatcher();
+  const [menuOpen, setMenuOpen] = useState(false);
+
+  const closeMenu = useCallback(() => setMenuOpen(false), []);
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setMenuOpen(false);
+    };
+    document.addEventListener('keydown', handleKeyDown);
+    return () => document.removeEventListener('keydown', handleKeyDown);
+  }, [menuOpen]);
 
   return (
     <div className={styles.layout}>
-      <Sidebar />
-      <Header />
+      <Sidebar mobileOpen={menuOpen} onNavigate={closeMenu} />
+      {menuOpen && (
+        <div className={styles.menuOverlay} onClick={closeMenu} aria-hidden="true" />
+      )}
+      <Header menuOpen={menuOpen} onMenuToggle={() => setMenuOpen((open) => !open)} />
       <main className={styles.main}>
         <div className={styles.content}>
           {/* key 按路径复位：某页渲染崩溃后导航到其他页可自动恢复 */}

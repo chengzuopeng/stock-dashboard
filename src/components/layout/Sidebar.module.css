@@ -114,9 +114,38 @@
   text-overflow: ellipsis;
 }
 
+.closeBtn {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  margin-left: auto;
+  color: var(--text-secondary);
+  border-radius: var(--radius-md);
+}
+
+.closeBtn:hover {
+  color: var(--text-primary);
+  background: var(--bg-tertiary);
+}
+
 /* 响应式 */
 @media (max-width: 768px) {
   .sidebar {
-    display: none;
+    width: 240px;
+    transform: translateX(-100%);
+    transition: transform 0.2s ease;
+    visibility: hidden;
+    box-shadow: var(--shadow-lg);
+  }
+
+  .sidebar.open {
+    transform: translateX(0);
+    visibility: visible;
+  }
+
+  .closeBtn {
+    display: flex;
   }
 }

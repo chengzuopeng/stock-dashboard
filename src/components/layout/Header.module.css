@@ -15,6 +15,26 @@
   z-index: 90;
 }
 
+.menuBtn {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+  border-radius: var(--radius-md);
+  color: var(--text-secondary);
+  background: var(--bg-primary);
+  border: 1px solid var(--border-primary);
+  transition: all var(--transition-fast);
+}
+
+.menuBtn:hover {
+  color: var(--text-primary);
+  border-color: var(--border-strong);
+  background: var(--bg-tertiary);
+}
+
 .searchContainer {
   position: relative;
   width: 360px;
@@ -171,7 +191,16 @@
 
 .resultItem:hover,
 .resultItem.active {
-  background: rgba(255, 255, 255, 0.05);
+  background: var(--hover-bg);
+}
+
+.noResults {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+  padding: var(--spacing-lg) var(--spacing-md);
+  font-size: var(--font-size-sm);
+  color: var(--text-tertiary);
 }
 
 .resultItem.unsupported {
@@ -216,6 +245,34 @@
   display: flex;
   align-items: center;
   gap: var(--spacing-md);
+}
+
+.marketStatus {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-xs);
+  padding: 4px 10px;
+  font-size: var(--font-size-xs);
+  color: var(--text-tertiary);
+  border: 1px solid var(--border-primary);
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.marketDot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--text-muted);
+}
+
+.marketOpen {
+  color: var(--color-success);
+  border-color: var(--color-success);
+}
+
+.marketOpen .marketDot {
+  background: var(--color-success);
 }
 
 /* 主题切换按钮 */
@@ -307,9 +364,30 @@
   .header {
     left: 0;
     padding: 0 var(--spacing-md);
+    gap: var(--spacing-sm);
+  }
+
+  .menuBtn {
+    display: flex;
   }
 
   .searchContainer {
     width: 100%;
+    min-width: 0;
+    flex: 1;
+  }
+
+  .right {
+    gap: var(--spacing-xs);
+    flex-shrink: 0;
+  }
+
+  .sdkLink,
+  .githubLink {
+    display: none;
+  }
+
+  .marketStatus {
+    display: none;
   }
 }

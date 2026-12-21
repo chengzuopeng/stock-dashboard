@@ -11,6 +11,7 @@ import {
   Star,
   Settings,
   TrendingUp,
+  X,
 } from 'lucide-react';
 import { Logo } from '@/components/common';
 import styles from './Sidebar.module.css';
@@ -19,6 +20,11 @@ interface NavItem {
   path: string;
   label: string;
   icon: React.ReactNode;
+}
+
+interface SidebarProps {
+  mobileOpen?: boolean;
+  onNavigate?: () => void;
 }
 
 const navItems: NavItem[] = [
@@ -35,7 +41,7 @@ const bottomItems: NavItem[] = [
   { path: '/settings', label: '设置', icon: <Settings size={18} /> },
 ];
 
-export function Sidebar() {
+export function Sidebar({ mobileOpen = false, onNavigate }: SidebarProps) {
   const location = useLocation();
 
   const renderNavItem = (item: NavItem) => {
@@ -48,6 +54,8 @@ export function Sidebar() {
       <NavLink
         key={item.path}
         to={item.path}
+        end={item.path === '/'}
+        onClick={onNavigate}
         className={`${styles.navItem} ${isActive ? styles.active : ''}`}
       >
         {isActive && <span className={styles.activeIndicator} />}
@@ -58,13 +66,21 @@ export function Sidebar() {
   };
 
   return (
-    <aside className={styles.sidebar}>
+    <aside className={`${styles.sidebar} ${mobileOpen ? styles.open : ''}`}>
       <div className={styles.logo}>
         <Logo size={36} />
         <span className={styles.logoText}>A股看板</span>
+        <button
+          className={styles.closeBtn}
+          onClick={onNavigate}
+          aria-label="关闭导航菜单"
+          title="关闭"
+        >
+          <X size={18} />
+        </button>
       </div>
 
-      <nav className={styles.nav}>
+      <nav className={styles.nav} aria-label="主导航">
         <div className={styles.navGroup}>
           {navItems.map(renderNavItem)}
         </div>

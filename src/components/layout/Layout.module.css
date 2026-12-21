@@ -5,6 +5,20 @@
   background: transparent;
 }
 
+.menuOverlay {
+  position: fixed;
+  inset: 0;
+  z-index: 95;
+  background: rgba(0, 0, 0, 0.45);
+  animation: fadeIn 0.15s ease;
+}
+
+@media (min-width: 769px) {
+  .menuOverlay {
+    display: none;
+  }
+}
+
 .main {
   position: relative;
   margin-left: var(--sidebar-width);

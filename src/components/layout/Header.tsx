@@ -18,6 +18,7 @@ import {
   Moon,
   Github,
   Database,
+  Menu,
 } from 'lucide-react';
 import { search as searchApi, resolveSearchRoute } from '@/services/sdk';
 import {
@@ -27,7 +28,7 @@ import {
 } from '@/services/storage';
 import { watchlistActions } from '@/services/watchlistStore';
 import { useToast } from '@/components/common';
-import { useIsInWatchlist, useTheme } from '@/hooks';
+import { useIsInWatchlist, useMarketStatus, useTheme } from '@/hooks';
 import type { SearchHistoryItem } from '@/types';
 import type { AppSearchResult } from '@/services/sdk';
 import styles from './Header.module.css';
@@ -36,10 +37,16 @@ function getHistoryRoute(item: SearchHistoryItem): string | null {
   return resolveSearchRoute(item).route;
 }
 
-export function Header() {
+interface HeaderProps {
+  menuOpen?: boolean;
+  onMenuToggle?: () => void;
+}
+
+export function Header({ menuOpen = false, onMenuToggle }: HeaderProps = {}) {
   const navigate = useNavigate();
   const toast = useToast();
   const { theme, toggleTheme } = useTheme();
+  const marketStatus = useMarketStatus();
   const [keyword, setKeyword] = useState('');
   const [isOpen, setIsOpen] = useState(false);
   const [results, setResults] = useState<AppSearchResult[]>([]);
@@ -221,7 +228,9 @@ export function Header() {
     }
   };
 
-  const showDropdown = isOpen && (keyword ? results.length > 0 : history.length > 0);
+  const trimmedKeyword = keyword.trim();
+  const showEmpty = isOpen && trimmedKeyword.length > 0 && !isLoading && results.length === 0;
+  const showDropdown = isOpen && (keyword ? results.length > 0 || showEmpty : history.length > 0);
   const [dropdownRendered, setDropdownRendered] = useState(showDropdown);
   if (showDropdown && !dropdownRendered) {
     setDropdownRendered(true);
@@ -230,6 +239,16 @@ export function Header() {
 
   return (
     <header className={styles.header}>
+      <button
+        className={styles.menuBtn}
+        onClick={onMenuToggle}
+        aria-label={menuOpen ? '关闭导航菜单' : '打开导航菜单'}
+        aria-expanded={menuOpen}
+        title="导航菜单"
+      >
+        {menuOpen ? <X size={18} /> : <Menu size={18} />}
+      </button>
+
       <div className={styles.searchContainer} ref={containerRef}>
         <div className={styles.searchInputWrapper}>
           <Search size={16} className={styles.searchIcon} />
@@ -242,6 +261,11 @@ export function Header() {
             onChange={handleInputChange}
             onFocus={() => setIsOpen(true)}
             onKeyDown={handleKeyDown}
+            role="combobox"
+            aria-label="搜索股票、板块"
+            aria-expanded={showDropdown}
+            aria-controls="search-results"
+            aria-autocomplete="list"
           />
           {keyword && (
             <button
@@ -252,15 +276,17 @@ export function Header() {
                 setResults([]);
                 inputRef.current?.focus();
               }}
+              aria-label="清空搜索"
             >
               <X size={14} />
             </button>
           )}
-          {isLoading && <RefreshCw size={14} className={styles.loadingIcon} />}
+          {isLoading && <RefreshCw size={14} className={styles.loadingIcon} aria-hidden="true" />}
         </div>
 
         {dropdownRendered && (
           <div
+            id="search-results"
             className={`${styles.dropdown} ${dropdownClosing ? styles.dropdownLeaving : ''}`}
             onAnimationEnd={(event) => {
               if (dropdownClosing && event.target === event.currentTarget) {
@@ -269,6 +295,12 @@ export function Header() {
             }}
           >
             {keyword ? (
+              showEmpty ? (
+                <div className={styles.noResults}>
+                  <Search size={18} />
+                  <span>未找到与「{trimmedKeyword}」相关的股票或板块</span>
+                </div>
+              ) : (
               // 搜索结果
               <div className={styles.resultList}>
                 {results.map((item, index) => (
@@ -295,6 +327,7 @@ export function Header() {
                         className={`${styles.quickAddBtn} ${checkIsInWatchlist(item.code) ? styles.added : ''}`}
                         onClick={(e) => handleQuickAdd(e, item)}
                         title={checkIsInWatchlist(item.code) ? '已在自选' : '加入自选'}
+                        aria-label={checkIsInWatchlist(item.code) ? `${item.name} 已在自选` : `将 ${item.name} 加入自选`}
                       >
                         {checkIsInWatchlist(item.code) ? <Check size={14} /> : <Star size={14} />}
                       </button>
@@ -302,6 +335,7 @@ export function Header() {
                   </div>
                 ))}
               </div>
+              )
             ) : (
               // 搜索历史
               <div className={styles.historyList}>
@@ -339,10 +373,18 @@ export function Header() {
       </div>
 
       <div className={styles.right}>
+        <span
+          className={`${styles.marketStatus} ${marketStatus.status === 'open' ? styles.marketOpen : ''}`}
+          title="A股交易时段状态"
+        >
+          <span className={styles.marketDot} aria-hidden="true" />
+          {marketStatus.label}
+        </span>
         <button
           className={styles.themeBtn}
           onClick={toggleTheme}
           title={theme === 'dark' ? '切换到浅色主题' : '切换到深色主题'}
+          aria-label={theme === 'dark' ? '切换到浅色主题' : '切换到深色主题'}
         >
           {theme === 'dark' ? <Sun size={18} /> : <Moon size={18} />}
         </button>
@@ -352,6 +394,7 @@ export function Header() {
           rel="noopener noreferrer"
           className={styles.sdkLink}
           title="Stock SDK"
+          aria-label="Stock SDK 官网"
         >
           <Database size={18} />
         </a>
@@ -361,6 +404,7 @@ export function Header() {
           rel="noopener noreferrer"
           className={styles.githubLink}
           title="GitHub"
+          aria-label="GitHub 仓库"
         >
           <Github size={18} />
         </a>

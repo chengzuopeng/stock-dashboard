@@ -607,3 +607,7 @@ export async function getTradingCalendar() {
   const key = getCacheKey('getTradingCalendar');
   return withCache(key, 3600000, () => sdk.reference.tradingCalendar()); // 1 小时缓存
 }
+
+export function getMarketStatus(now: Date = new Date()) {
+  return sdk.calendar.marketStatus('A', now);
+}
