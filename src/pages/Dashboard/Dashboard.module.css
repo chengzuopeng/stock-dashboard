@@ -41,6 +41,54 @@
   color: var(--text-tertiary);
 }
 
+.statSkeleton {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: var(--spacing-sm);
+  min-height: 104px;
+}
+
+.statError {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: var(--spacing-xs);
+  min-height: 104px;
+  font-size: var(--font-size-sm);
+  color: var(--text-tertiary);
+}
+
+.statErrorHint {
+  font-size: var(--font-size-xs);
+  color: var(--text-muted);
+}
+
+.listSkeleton {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-md);
+  padding: var(--spacing-sm) 0;
+}
+
+.indexCardSkeleton {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-sm);
+  min-height: 112px;
+  padding: 18px;
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-primary);
+  border-radius: var(--radius-lg);
+}
+
+.updatedAt {
+  margin-top: calc(-1 * var(--spacing-xl));
+  font-size: var(--font-size-xs);
+  color: var(--text-muted);
+  text-align: right;
+}
+
 .statMeta {
   display: flex;
   justify-content: space-between;
@@ -155,8 +203,10 @@
   grid-template-columns: 1fr auto auto;
   align-items: center;
   gap: var(--spacing-md);
-  padding: var(--spacing-sm) 0;
+  margin: 0 calc(-1 * var(--spacing-sm));
+  padding: var(--spacing-sm);
   border-bottom: 1px solid var(--border-secondary);
+  border-radius: var(--radius-md);
   cursor: pointer;
   transition: background var(--transition-fast);
 }
@@ -166,10 +216,7 @@
 }
 
 .watchlistItem:hover {
-  background: rgba(255, 255, 255, 0.04);
-  margin: 0 calc(-1 * var(--spacing-sm));
-  padding: var(--spacing-sm);
-  border-radius: var(--radius-md);
+  background: var(--row-hover-bg);
 }
 
 .stockInfo {
@@ -215,11 +262,13 @@
 
 .rankingItem {
   display: grid;
-  grid-template-columns: 24px 1fr auto;
+  grid-template-columns: 24px minmax(0, 1fr) auto auto;
   align-items: center;
   gap: var(--spacing-sm);
-  padding: var(--spacing-sm) 0;
+  margin: 0 calc(-1 * var(--spacing-sm));
+  padding: var(--spacing-sm);
   border-bottom: 1px solid var(--border-secondary);
+  border-radius: var(--radius-md);
   cursor: pointer;
   transition: background var(--transition-fast);
 }
@@ -229,10 +278,7 @@
 }
 
 .rankingItem:hover {
-  background: rgba(255, 255, 255, 0.04);
-  margin: 0 calc(-1 * var(--spacing-sm));
-  padding: var(--spacing-sm);
-  border-radius: var(--radius-md);
+  background: var(--row-hover-bg);
 }
 
 .rankNum {
@@ -273,8 +319,10 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: var(--spacing-sm) 0;
+  margin: 0 calc(-1 * var(--spacing-sm));
+  padding: var(--spacing-sm);
   border-bottom: 1px solid var(--border-secondary);
+  border-radius: var(--radius-md);
   cursor: pointer;
   transition: background var(--transition-fast);
   animation: boardItemEnter 0.25s ease backwards;
@@ -296,10 +344,7 @@
 }
 
 .boardItem:hover {
-  background: rgba(255, 255, 255, 0.04);
-  margin: 0 calc(-1 * var(--spacing-sm));
-  padding: var(--spacing-sm);
-  border-radius: var(--radius-md);
+  background: var(--row-hover-bg);
 }
 
 .boardLeft {

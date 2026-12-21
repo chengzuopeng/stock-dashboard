@@ -5,7 +5,7 @@
 import { useState, useCallback, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Plus } from 'lucide-react';
-import { Card, Tabs, Loading, Empty, Button } from '@/components/common';
+import { Card, Tabs, Loading, Empty, Button, Skeleton } from '@/components/common';
 import { useAllWatchlistCodes, usePolling } from '@/hooks';
 import { useBoardData, useAppSettings } from '@/contexts';
 import {
@@ -60,6 +60,31 @@ type NorthboundSummaryRows = Awaited<ReturnType<typeof getNorthboundFlowSummary>
 type SectorFundFlowRows = Awaited<ReturnType<typeof getSectorFundFlowRank>>;
 type FundFlowRankRows = Awaited<ReturnType<typeof getFundFlowRank>>;
 
+type LoadState = 'loading' | 'success' | 'error';
+
+function formatUpdatedAt(timestamp: number | null): string {
+  if (!timestamp) return '';
+  return new Date(timestamp).toLocaleTimeString('zh-CN', { hour12: false });
+}
+
+function StatSkeleton() {
+  return (
+    <div className={styles.statSkeleton} aria-label="加载中">
+      <Skeleton width="60%" height={24} />
+      <Skeleton width="80%" height={12} />
+    </div>
+  );
+}
+
+function StatError() {
+  return (
+    <div className={styles.statError} role="status">
+      <span>数据加载失败</span>
+      <span className={styles.statErrorHint}>将按刷新间隔自动重试</span>
+    </div>
+  );
+}
+
 export function Dashboard() {
   const navigate = useNavigate();
   const { getRefreshInterval } = useAppSettings();
@@ -83,6 +108,10 @@ export function Dashboard() {
   const [rankingTab, setRankingTab] = useState('rise');
   const [boardTab, setBoardTab] = useState<'industry' | 'concept'>('industry');
   const [initialLoading, setInitialLoading] = useState(true);
+  const [marketState, setMarketState] = useState<LoadState>('loading');
+  const [insightsState, setInsightsState] = useState<LoadState>('loading');
+  const [marketUpdatedAt, setMarketUpdatedAt] = useState<number | null>(null);
+  const [insightsUpdatedAt, setInsightsUpdatedAt] = useState<number | null>(null);
 
   // 获取自选代码
   const watchlistCodes = useAllWatchlistCodes();
@@ -116,8 +145,11 @@ export function Dashboard() {
         concurrency: 4,
       });
       setMarketQuotes(quotes);
+      setMarketState('success');
+      setMarketUpdatedAt(Date.now());
     } catch (error) {
       console.error('Dashboard market overview error:', error);
+      setMarketState((prev) => (prev === 'success' ? prev : 'error'));
     }
   }, []);
 
@@ -142,8 +174,11 @@ export function Dashboard() {
       setIndustryFundFlowRanks(industryFundFlowData);
       setConceptFundFlowRanks(conceptFundFlowData);
       setFundFlowRanks(fundFlowRankData);
+      setInsightsState('success');
+      setInsightsUpdatedAt(Date.now());
     } catch (error) {
       console.error('Dashboard market insights error:', error);
+      setInsightsState((prev) => (prev === 'success' ? prev : 'error'));
     }
   }, []);
 
@@ -245,16 +280,52 @@ export function Dashboard() {
     return <Loading fullScreen text="加载中..." />;
   }
 
+  const renderMarketStat = (render: () => React.ReactNode) => {
+    if (marketState === 'loading') return <StatSkeleton />;
+    if (marketState === 'error') return <StatError />;
+    return render();
+  };
+
+  const renderInsightsStat = (render: () => React.ReactNode) => {
+    if (insightsState === 'loading') return <StatSkeleton />;
+    if (insightsState === 'error') return <StatError />;
+    return render();
+  };
+
+  const updatedAtText = (() => {
+    const times = [marketUpdatedAt, insightsUpdatedAt].filter(
+      (value): value is number => value !== null
+    );
+    if (times.length === 0) return '';
+    return formatUpdatedAt(Math.max(...times));
+  })();
+
   return (
     <div className={styles.dashboard}>
       {/* 指数卡片 */}
-      <section className={styles.indices}>
-        {indices.map((item, index) => (
+      <section className={styles.indices} aria-label="主要指数">
+        {indices.length === 0 && initialLoading
+          ? MAIN_INDICES.map((code) => (
+              <div key={code} className={styles.indexCardSkeleton} aria-hidden="true">
+                <Skeleton width="50%" height={14} />
+                <Skeleton width="70%" height={28} />
+                <Skeleton width="60%" height={14} />
+              </div>
+            ))
+          : indices.map((item, index) => (
           <div
             key={item.code}
             className={styles.indexCard}
             style={{ animationDelay: `${index * 50}ms` }}
             onClick={() => handleStockClick(item.code)}
+            role="button"
+            tabIndex={0}
+            onKeyDown={(event) => {
+              if (event.key === 'Enter' || event.key === ' ') {
+                event.preventDefault();
+                handleStockClick(item.code);
+              }
+            }}
           >
             <div className={styles.indexName}>{item.name}</div>
             <div className={`${styles.indexPrice} ${getChangeColorClass(item.changePercent)}`}>
@@ -276,82 +347,92 @@ export function Dashboard() {
         ))}
       </section>
 
-      <section className={styles.statsGrid}>
+      <section className={styles.statsGrid} aria-label="市场概况">
         <Card title="市场涨跌">
-          <div className={styles.statCard}>
-            <div className={styles.statValueRow}>
-              <span className="text-rise">{marketSummary.riseCount}</span>
-              <span className={styles.statDivider}>/</span>
-              <span className="text-fall">{marketSummary.fallCount}</span>
+          {renderMarketStat(() => (
+            <div className={styles.statCard}>
+              <div className={styles.statValueRow}>
+                <span className="text-rise">{marketSummary.riseCount}</span>
+                <span className={styles.statDivider}>/</span>
+                <span className="text-fall">{marketSummary.fallCount}</span>
+              </div>
+              <div className={styles.statMeta}>
+                <span>上涨 / 下跌</span>
+                <span>{marketSummary.flatCount} 平</span>
+              </div>
             </div>
-            <div className={styles.statMeta}>
-              <span>上涨 / 下跌</span>
-              <span>{marketSummary.flatCount} 平</span>
-            </div>
-          </div>
+          ))}
         </Card>
 
         <Card title="涨跌停">
-          <div className={styles.statCard}>
-            <div className={styles.statValueRow}>
-              <span className="text-rise">{marketSummary.limitUpCount}</span>
-              <span className={styles.statDivider}>/</span>
-              <span className="text-fall">{marketSummary.limitDownCount}</span>
+          {renderMarketStat(() => (
+            <div className={styles.statCard}>
+              <div className={styles.statValueRow}>
+                <span className="text-rise">{marketSummary.limitUpCount}</span>
+                <span className={styles.statDivider}>/</span>
+                <span className="text-fall">{marketSummary.limitDownCount}</span>
+              </div>
+              <div className={styles.statMeta}>
+                <span>涨停 / 跌停</span>
+              </div>
             </div>
-            <div className={styles.statMeta}>
-              <span>涨停 / 跌停</span>
-            </div>
-          </div>
+          ))}
         </Card>
 
         <Card title="全市场成交额">
-          <div className={styles.statCard}>
-            <div className={styles.statValueLarge}>
-              {formatAmount(marketSummary.totalAmount)}
+          {renderMarketStat(() => (
+            <div className={styles.statCard}>
+              <div className={styles.statValueLarge}>
+                {formatAmount(marketSummary.totalAmount)}
+              </div>
+              <div className={styles.statMeta}>
+                <span>A 股实时成交额快照</span>
+              </div>
             </div>
-            <div className={styles.statMeta}>
-              <span>A 股实时成交额快照</span>
-            </div>
-          </div>
+          ))}
         </Card>
 
         <Card title="北向资金">
-          <div className={styles.statCard}>
-            <div
-              className={`${styles.statValueLarge} ${getChangeColorClass(
-                northboundSnapshot?.netInflow ?? northboundSnapshot?.netBuyAmount
-              )}`}
-            >
-              {formatYuanAmount(
-                northboundSnapshot?.netInflow ?? northboundSnapshot?.netBuyAmount
-              )}
+          {renderInsightsStat(() => (
+            <div className={styles.statCard}>
+              <div
+                className={`${styles.statValueLarge} ${getChangeColorClass(
+                  northboundSnapshot?.netInflow ?? northboundSnapshot?.netBuyAmount
+                )}`}
+              >
+                {formatYuanAmount(
+                  northboundSnapshot?.netInflow ?? northboundSnapshot?.netBuyAmount
+                )}
+              </div>
+              <div className={styles.statMeta}>
+                <span>
+                  上涨 {northboundSnapshot?.upCount ?? '--'} / 下跌{' '}
+                  {northboundSnapshot?.downCount ?? '--'}
+                </span>
+                <span>{northboundSnapshot?.boardName ?? '北向汇总'}</span>
+              </div>
             </div>
-            <div className={styles.statMeta}>
-              <span>
-                上涨 {northboundSnapshot?.upCount ?? '--'} / 下跌{' '}
-                {northboundSnapshot?.downCount ?? '--'}
-              </span>
-              <span>{northboundSnapshot?.boardName ?? '北向汇总'}</span>
-            </div>
-          </div>
+          ))}
         </Card>
 
         <Card title="大盘主力">
-          <div className={styles.statCard}>
-            <div
-              className={`${styles.statValueLarge} ${getChangeColorClass(
-                latestMarketFundFlow?.mainNetInflow
-              )}`}
-            >
-              {formatYuanAmount(latestMarketFundFlow?.mainNetInflow)}
+          {renderInsightsStat(() => (
+            <div className={styles.statCard}>
+              <div
+                className={`${styles.statValueLarge} ${getChangeColorClass(
+                  latestMarketFundFlow?.mainNetInflow
+                )}`}
+              >
+                {formatYuanAmount(latestMarketFundFlow?.mainNetInflow)}
+              </div>
+              <div className={styles.statMeta}>
+                <span>
+                  占比 {formatPercent(latestMarketFundFlow?.mainNetInflowPercent)}
+                </span>
+                <span>{latestMarketFundFlow?.date ?? '当日快照'}</span>
+              </div>
             </div>
-            <div className={styles.statMeta}>
-              <span>
-                占比 {formatPercent(latestMarketFundFlow?.mainNetInflowPercent)}
-              </span>
-              <span>{latestMarketFundFlow?.date ?? '当日快照'}</span>
-            </div>
-          </div>
+          ))}
         </Card>
 
         <Card title="最强板块">
@@ -366,6 +447,10 @@ export function Dashboard() {
           </div>
         </Card>
       </section>
+
+      {updatedAtText && (
+        <div className={styles.updatedAt}>数据更新于 {updatedAtText}</div>
+      )}
 
       <div className={styles.mainGrid}>
         {/* 左侧：自选 + 榜单 */}
@@ -401,6 +486,14 @@ export function Dashboard() {
                     key={item.code}
                     className={styles.watchlistItem}
                     onClick={() => handleStockClick(item.code)}
+                    role="button"
+                    tabIndex={0}
+                    onKeyDown={(event) => {
+                      if (event.key === 'Enter' || event.key === ' ') {
+                        event.preventDefault();
+                        handleStockClick(item.code);
+                      }
+                    }}
                   >
                     <div className={styles.stockInfo}>
                       <span className={styles.stockName}>{item.name}</span>
@@ -433,7 +526,15 @@ export function Dashboard() {
             }
           >
             {rankingItems.length === 0 ? (
-              <Loading size="md" />
+              marketState === 'error' ? (
+                <StatError />
+              ) : (
+                <div className={styles.listSkeleton} aria-label="加载中">
+                  {Array.from({ length: 6 }).map((_, index) => (
+                    <Skeleton key={index} height={32} />
+                  ))}
+                </div>
+              )
             ) : (
               <div className={styles.rankingList}>
                 {rankingItems.map((item, index) => (
@@ -441,6 +542,14 @@ export function Dashboard() {
                     key={item.code}
                     className={styles.rankingItem}
                     onClick={() => handleStockClick(item.code)}
+                    role="button"
+                    tabIndex={0}
+                    onKeyDown={(event) => {
+                      if (event.key === 'Enter' || event.key === ' ') {
+                        event.preventDefault();
+                        handleStockClick(item.code);
+                      }
+                    }}
                   >
                     <span className={styles.rankNum}>{index + 1}</span>
                     <div className={styles.stockInfo}>
@@ -465,7 +574,15 @@ export function Dashboard() {
 
           <Card title="主力净流入榜">
             {fundFlowRanks.length === 0 ? (
-              <Loading size="md" />
+              insightsState === 'error' ? (
+                <StatError />
+              ) : (
+                <div className={styles.listSkeleton} aria-label="加载中">
+                  {Array.from({ length: 6 }).map((_, index) => (
+                    <Skeleton key={index} height={32} />
+                  ))}
+                </div>
+              )
             ) : (
               <div className={styles.rankingList}>
                 {fundFlowRanks.slice(0, 8).map((item, index) => (
@@ -473,6 +590,14 @@ export function Dashboard() {
                     key={item.code}
                     className={styles.rankingItem}
                     onClick={() => handleStockClick(item.code)}
+                    role="button"
+                    tabIndex={0}
+                    onKeyDown={(event) => {
+                      if (event.key === 'Enter' || event.key === ' ') {
+                        event.preventDefault();
+                        handleStockClick(item.code);
+                      }
+                    }}
                   >
                     <span className={styles.rankNum}>{index + 1}</span>
                     <div className={styles.stockInfo}>
@@ -519,6 +644,14 @@ export function Dashboard() {
                   className={styles.boardItem}
                   style={{ animationDelay: `${index * 30}ms` }}
                   onClick={() => handleBoardClick(item.code, boardTab)}
+                  role="button"
+                  tabIndex={0}
+                  onKeyDown={(event) => {
+                    if (event.key === 'Enter' || event.key === ' ') {
+                      event.preventDefault();
+                      handleBoardClick(item.code, boardTab);
+                    }
+                  }}
                 >
                   <div className={styles.boardLeft}>
                     <span className={styles.boardRank}>{item.rank}</span>
@@ -567,6 +700,14 @@ export function Dashboard() {
                   className={styles.boardItem}
                   style={{ animationDelay: `${index * 30}ms` }}
                   onClick={() => handleBoardClick(item.code, boardTab)}
+                  role="button"
+                  tabIndex={0}
+                  onKeyDown={(event) => {
+                    if (event.key === 'Enter' || event.key === ' ') {
+                      event.preventDefault();
+                      handleBoardClick(item.code, boardTab);
+                    }
+                  }}
                 >
                   <div className={styles.boardLeft}>
                     <span className={styles.boardRank}>{index + 1}</span>
