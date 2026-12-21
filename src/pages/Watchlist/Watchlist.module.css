@@ -44,16 +44,14 @@
   align-items: center;
   gap: var(--spacing-sm);
   padding: var(--spacing-sm) var(--spacing-md);
+  border: 1px solid transparent;
   border-radius: 14px;
   cursor: pointer;
-  transition:
-    background var(--transition-fast),
-    transform var(--transition-fast);
+  transition: background var(--transition-fast);
 }
 
 .groupItem:hover {
-  background: rgba(255, 255, 255, 0.04);
-  transform: translateX(2px);
+  background: var(--hover-bg);
 }
 
 .groupItem.active {
@@ -74,7 +72,7 @@
 .groupCount {
   font-size: var(--font-size-xs);
   color: var(--text-tertiary);
-  background: rgba(255, 255, 255, 0.05);
+  background: var(--surface-tint-strong);
   padding: 2px 6px;
   border-radius: 999px;
 }
@@ -130,7 +128,7 @@
   padding: var(--spacing-sm);
   font-size: var(--font-size-sm);
   color: var(--text-primary);
-  background: rgba(255, 255, 255, 0.04);
+  background: var(--surface-tint);
   border: 1px solid var(--border-primary);
   border-radius: 12px;
 }
@@ -169,7 +167,7 @@
   padding: 6px 10px;
   font-size: var(--font-size-xs);
   color: var(--text-secondary);
-  background: rgba(255, 255, 255, 0.04);
+  background: var(--surface-tint);
   border: 1px solid var(--border-secondary);
   border-radius: 999px;
 }
@@ -191,7 +189,7 @@
   justify-content: space-between;
   gap: var(--spacing-sm);
   padding: var(--spacing-sm) var(--spacing-md);
-  background: rgba(255, 255, 255, 0.04);
+  background: var(--surface-tint);
   border: 1px solid var(--border-secondary);
   border-radius: 14px;
 }
@@ -238,7 +236,8 @@
   display: flex;
   align-items: center;
   gap: var(--spacing-md);
-  padding: var(--spacing-sm) 0;
+  margin: 0 calc(-1 * var(--spacing-lg));
+  padding: var(--spacing-sm) var(--spacing-lg);
   border-bottom: 1px solid var(--border-primary);
   font-size: var(--font-size-xs);
   color: var(--text-tertiary);
@@ -249,20 +248,27 @@
   flex-direction: column;
 }
 
+.tableSkeleton {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-md);
+  padding: var(--spacing-md) 0;
+}
+
 .tableRow {
   display: flex;
   align-items: center;
   gap: var(--spacing-md);
-  padding: var(--spacing-sm) 0;
+  margin: 0 calc(-1 * var(--spacing-lg));
+  padding: var(--spacing-sm) var(--spacing-lg);
   border-bottom: 1px solid var(--border-secondary);
+  border-radius: var(--radius-md);
   cursor: pointer;
   transition: background var(--transition-fast);
 }
 
 .tableRow:hover {
-  background: var(--bg-tertiary);
-  margin: 0 calc(-1 * var(--spacing-lg));
-  padding: var(--spacing-sm) var(--spacing-lg);
+  background: var(--hover-bg);
 }
 
 .colName {
@@ -485,6 +491,21 @@
   color: var(--color-accent);
 }
 
+@media (hover: none) {
+  .removeBtn,
+  .dragHandle {
+    opacity: 1;
+  }
+
+  .groupActions {
+    display: flex;
+  }
+
+  .groupCount {
+    display: none;
+  }
+}
+
 /* 拖拽列 */
 .colDrag {
   display: flex;
@@ -596,8 +617,46 @@
   border-top: 1px solid var(--border-primary);
 }
 
+.groupPicker {
+  display: none;
+}
+
 /* 响应式 */
 @media (max-width: 1024px) {
+  .groupPicker {
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-sm);
+    margin-bottom: var(--spacing-md);
+  }
+
+  .groupPickerLabel {
+    font-size: var(--font-size-xs);
+    color: var(--text-tertiary);
+    flex-shrink: 0;
+  }
+
+  .groupSelect {
+    flex: 1;
+    min-width: 0;
+    height: 36px;
+    padding: 0 var(--spacing-sm);
+    font-size: var(--font-size-sm);
+    color: var(--text-primary);
+    background: var(--bg-secondary);
+    border: 1px solid var(--border-primary);
+    border-radius: var(--radius-md);
+  }
+
+  .groupManageLink {
+    flex-shrink: 0;
+    font-size: var(--font-size-xs);
+    color: var(--color-accent);
+    padding: var(--spacing-xs) var(--spacing-sm);
+    border: 1px solid var(--border-primary);
+    border-radius: var(--radius-md);
+  }
+
   .watchlist {
     grid-template-columns: 1fr;
   }

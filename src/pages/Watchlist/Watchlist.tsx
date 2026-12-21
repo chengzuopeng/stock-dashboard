@@ -21,7 +21,7 @@ import {
   Columns3,
   Bell,
 } from 'lucide-react';
-import { Card, Button, Loading, Empty, useToast } from '@/components/common';
+import { Card, Button, Empty, Skeleton, useToast } from '@/components/common';
 import { usePolling, useWatchlistState } from '@/hooks';
 import { useAppSettings } from '@/contexts';
 import { getAllQuotesByCodes } from '@/services/sdk';
@@ -437,6 +437,15 @@ export function Watchlist() {
               key={group.id}
               className={`${styles.groupItem} ${activeGroupId === group.id ? styles.active : ''}`}
               onClick={() => handleSelectGroup(group.id)}
+              role="button"
+              tabIndex={0}
+              onKeyDown={(event) => {
+                if (event.target !== event.currentTarget) return;
+                if (event.key === 'Enter' || event.key === ' ') {
+                  event.preventDefault();
+                  handleSelectGroup(group.id);
+                }
+              }}
             >
               {editingGroup === group.id ? (
                 <input
@@ -467,6 +476,8 @@ export function Watchlist() {
                           e.stopPropagation();
                           setEditingGroup(group.id);
                         }}
+                        aria-label={`重命名分组 ${group.name}`}
+                        title="重命名"
                       >
                         <Edit3 size={12} />
                       </button>
@@ -476,6 +487,8 @@ export function Watchlist() {
                           e.stopPropagation();
                           handleDeleteGroup(group.id);
                         }}
+                        aria-label={`删除分组 ${group.name}`}
+                        title="删除分组"
                       >
                         <Trash2 size={12} />
                       </button>
@@ -505,6 +518,23 @@ export function Watchlist() {
       </div>
 
       <div className={styles.main}>
+        <div className={styles.groupPicker}>
+          <label className={styles.groupPickerLabel} htmlFor="group-select">
+            分组
+          </label>
+          <select
+            id="group-select"
+            className={styles.groupSelect}
+            value={activeGroupId}
+            onChange={(e) => handleSelectGroup(e.target.value)}
+          >
+            {groups.map((group) => (
+              <option key={group.id} value={group.id}>
+                {group.name}（{group.codes.length}）
+              </option>
+            ))}
+          </select>
+        </div>
         <Card
           title={activeGroup?.name || '自选股'}
           extra={
@@ -518,6 +548,7 @@ export function Watchlist() {
                     className={styles.toolBtn}
                     onClick={() => setShowImportModal(true)}
                     title="导入"
+                    aria-label="导入股票"
                   >
                     <Upload size={14} />
                   </button>
@@ -525,6 +556,7 @@ export function Watchlist() {
                     className={styles.toolBtn}
                     onClick={handleExport}
                     title="导出"
+                    aria-label="导出股票代码"
                   >
                     <Download size={14} />
                   </button>
@@ -537,6 +569,7 @@ export function Watchlist() {
                       }
                     }}
                     title={showSelectMode ? '取消选择' : '批量选择'}
+                    aria-label={showSelectMode ? '取消批量选择' : '批量选择'}
                   >
                     {showSelectMode ? <X size={14} /> : <CheckSquare size={14} />}
                   </button>
@@ -544,6 +577,7 @@ export function Watchlist() {
                     className={`${styles.toolBtn} ${showColumnPanel ? styles.active : ''}`}
                     onClick={() => setShowColumnPanel((prev) => !prev)}
                     title="列设置"
+                    aria-label="列设置"
                   >
                     <Columns3 size={14} />
                   </button>
@@ -551,6 +585,7 @@ export function Watchlist() {
                     className={`${styles.toolBtn} ${showAlertPanel ? styles.active : ''}`}
                     onClick={() => setShowAlertPanel((prev) => !prev)}
                     title="告警中心"
+                    aria-label="告警中心"
                   >
                     <Bell size={14} />
                   </button>
@@ -563,7 +598,11 @@ export function Watchlist() {
             quotesError ? (
               <Empty title="行情加载失败" description="网络异常，将按刷新间隔自动重试" />
             ) : (
-              <Loading text="加载中..." />
+              <div className={styles.tableSkeleton} aria-label="加载中">
+                {Array.from({ length: Math.min(activeCodes.length, 6) }).map((_, index) => (
+                  <Skeleton key={index} height={36} />
+                ))}
+              </div>
             )
           ) : activeCodes.length === 0 ? (
             <Empty
@@ -607,6 +646,8 @@ export function Watchlist() {
                         <button
                           className={styles.alertRemoveBtn}
                           onClick={() => watchlistActions.deleteAlert(rule.id)}
+                          aria-label={`删除 ${rule.name} 的告警`}
+                          title="删除告警"
                         >
                           <Trash2 size={14} />
                         </button>
@@ -686,6 +727,16 @@ export function Watchlist() {
                           animate={{ opacity: 1, x: 0 }}
                           exit={{ opacity: 0, x: 10 }}
                           onClick={() => !showSelectMode && handleStockClick(quote.code)}
+                          role="button"
+                          tabIndex={0}
+                          onKeyDown={(event) => {
+                            if (event.target !== event.currentTarget) return;
+                            if (showSelectMode) return;
+                            if (event.key === 'Enter' || event.key === ' ') {
+                              event.preventDefault();
+                              handleStockClick(quote.code);
+                            }
+                          }}
                           draggable={sortField === 'default' && !showSelectMode}
                           onDragStart={() => handleDragStart(rowCode)}
                           onDragOver={(e) => handleDragOver(e, rowCode)}
@@ -700,6 +751,7 @@ export function Watchlist() {
                                   e.stopPropagation();
                                   handleToggleSelect(rowCode);
                                 }}
+                                aria-label={isSelected ? `取消选择 ${quote.name}` : `选择 ${quote.name}`}
                               >
                                 {isSelected ? <CheckSquare size={16} /> : <Square size={16} />}
                               </button>
@@ -743,6 +795,8 @@ export function Watchlist() {
                                 e.stopPropagation();
                                 handleRemoveStock(quote.code);
                               }}
+                              aria-label={`从自选移除 ${quote.name}`}
+                              title="从自选移除"
                             >
                               <Trash2 size={14} />
                             </button>
