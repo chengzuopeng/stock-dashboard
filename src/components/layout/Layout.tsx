@@ -6,10 +6,12 @@ import { Outlet, useLocation } from 'react-router-dom';
 import { Sidebar } from './Sidebar';
 import { Header } from './Header';
 import { ErrorBoundary } from '@/components/common';
+import { useAlertWatcher } from '@/hooks';
 import styles from './Layout.module.css';
 
 export function Layout() {
   const location = useLocation();
+  useAlertWatcher();
 
   return (
     <div className={styles.layout}>
