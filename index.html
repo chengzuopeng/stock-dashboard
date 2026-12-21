@@ -6,6 +6,21 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="description" content="A股看板 - 实时行情、热力图、技术分析" />
     <title>A股看板</title>
+    <script>
+      (function () {
+        try {
+          var stored = localStorage.getItem('app.theme');
+          var theme = stored === 'light' || stored === 'dark'
+            ? stored
+            : window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+          document.documentElement.setAttribute('data-theme', theme);
+          var settings = JSON.parse(localStorage.getItem('app.settings') || '{}');
+          if (settings && settings.colorMode === 'green-rise') {
+            document.documentElement.setAttribute('data-color-mode', 'green-rise');
+          }
+        } catch (e) {}
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>

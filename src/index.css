@@ -16,6 +16,11 @@
   --bg-overlay: #09090b;
   --bg-glass: #18181b;
   --page-gradient: var(--bg-primary); /* 取消背景渐变 */
+  --hover-bg: rgba(255, 255, 255, 0.06);
+  --hover-bg-strong: rgba(255, 255, 255, 0.1);
+  --row-hover-bg: rgba(255, 255, 255, 0.04);
+  --surface-tint: rgba(255, 255, 255, 0.04);
+  --surface-tint-strong: rgba(255, 255, 255, 0.08);
   
   /* 边框 */
   --border-primary: #27272a;  /* Zinc 800 - 非常细致的暗灰线 */
@@ -106,6 +111,11 @@
   --bg-overlay: #fafafa;
   --bg-glass: #ffffff;
   --page-gradient: var(--bg-primary);
+  --hover-bg: rgba(0, 0, 0, 0.05);
+  --hover-bg-strong: rgba(0, 0, 0, 0.08);
+  --row-hover-bg: rgba(0, 0, 0, 0.035);
+  --surface-tint: rgba(0, 0, 0, 0.035);
+  --surface-tint-strong: rgba(0, 0, 0, 0.06);
   
   /* 边框 */
   --border-primary: #e4e4e7;  /* Zinc 200 */
@@ -329,5 +339,16 @@ img {
   :root {
     --sidebar-width: 0px;
     --header-height: 48px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }
