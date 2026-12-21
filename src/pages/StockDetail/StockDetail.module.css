@@ -195,6 +195,13 @@
   gap: var(--spacing-xs);
 }
 
+.orderEmpty {
+  padding: var(--spacing-md) 0;
+  font-size: var(--font-size-sm);
+  color: var(--text-tertiary);
+  text-align: center;
+}
+
 .askSide,
 .bidSide {
   display: flex;

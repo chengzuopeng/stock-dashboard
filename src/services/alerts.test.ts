@@ -68,7 +68,7 @@ describe('selectTriggeredAlerts', () => {
 
 describe('formatAlertRule', () => {
   it('formats amounts and near-limit thresholds', () => {
-    expect(formatAlertRule(makeRule({ type: 'amount_gte', value: 50000 }))).toBe('成交额 >= 50000');
+    expect(formatAlertRule(makeRule({ type: 'amount_gte', value: 50000 }))).toBe('成交额 >= 50000万');
     expect(formatAlertRule(makeRule({ type: 'near_limit_up', value: 2 }))).toBe('接近涨停 2%');
   });
 });

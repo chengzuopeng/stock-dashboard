@@ -95,7 +95,7 @@ const ALERT_TYPE_OPTIONS: Array<{ key: AlertType; label: string }> = [
   { key: 'price_lte', label: '价格 <= ' },
   { key: 'change_percent_gte', label: '涨幅 >= ' },
   { key: 'change_percent_lte', label: '涨幅 <= ' },
-  { key: 'amount_gte', label: '成交额 >= ' },
+  { key: 'amount_gte', label: '成交额 >= (万) ' },
 ];
 
 type OverlayIndicatorKey = (typeof OVERLAY_OPTIONS)[number]['key'];
@@ -170,10 +170,12 @@ function buildTimelineOption(args: {
         type: 'value',
         min: basePrice - range,
         max: basePrice + range,
+        splitNumber: 4,
         axisLine: { show: false },
         axisLabel: {
           color: colors.textTertiary,
           fontSize: 10,
+          hideOverlap: true,
           formatter: (value: number) => value.toFixed(2),
         },
         splitLine: { lineStyle: { color: colors.borderSecondary, type: 'dashed' } },
@@ -563,6 +565,20 @@ function buildKlineOption(args: {
               ? `ROC ${latest.roc?.roc?.toFixed(2) ?? '-'}`
               : `DMI ${latest.dmi?.pdi?.toFixed(2) ?? '-'} / ${latest.dmi?.mdi?.toFixed(2) ?? '-'} / ${latest.dmi?.adx?.toFixed(2) ?? '-'}`;
 
+  const overlaySeries = series as Array<{
+    name?: string;
+    type?: string;
+    xAxisIndex?: number;
+  }>;
+  const overlayNames = overlaySeries
+    .filter(
+      (item) =>
+        item.xAxisIndex === undefined &&
+        (item.type === 'line' || item.type === 'scatter')
+    )
+    .map((item) => item.name)
+    .filter((name): name is string => Boolean(name));
+
   return {
     animation: false,
     grid: [
@@ -570,11 +586,21 @@ function buildKlineOption(args: {
       { left: 70, right: 30, top: '62%', height: '10%' },
       { left: 70, right: 30, top: '78%', height: '12%' },
     ],
+    legend: {
+      show: overlayNames.length > 0,
+      data: overlayNames,
+      left: 80,
+      top: 12,
+      itemWidth: 12,
+      itemHeight: 8,
+      itemGap: 10,
+      textStyle: { color: colors.textTertiary, fontSize: 11 },
+    },
     graphic: [
       {
         type: 'text',
         left: 80,
-        top: 10,
+        top: '74%',
         style: {
           text: oscillatorSummary,
           fill: colors.textTertiary,
@@ -628,8 +654,14 @@ function buildKlineOption(args: {
       },
     ],
     series,
+    axisPointer: {
+      link: [{ xAxisIndex: 'all' }],
+      lineStyle: { color: colors.textTertiary, type: 'dashed' },
+      label: { backgroundColor: colors.bgElevated, color: colors.textPrimary },
+    },
     tooltip: {
       trigger: 'axis',
+      axisPointer: { type: 'cross' },
       backgroundColor: colors.bgElevated,
       borderColor: colors.borderPrimary,
       textStyle: { color: colors.textPrimary, fontSize: 12 },
@@ -957,6 +989,14 @@ export function StockDetail() {
     immediate: false,
   });
 
+  useEffect(() => {
+    if (!quote) return;
+    document.title = `${quote.name} ${formatPrice(quote.price)} ${formatPercent(quote.changePercent)} - A股看板`;
+    return () => {
+      document.title = 'A股看板';
+    };
+  }, [quote]);
+
   const handleToggleWatchlist = useCallback(() => {
     if (inWatchlist) {
       watchlistActions.remove(normalizedCode);
@@ -1001,6 +1041,9 @@ export function StockDetail() {
   );
 
   const latestNorthboundHolding = northboundHoldings.at(-1) ?? null;
+  const hasOrderBook =
+    quote?.ask?.some((level) => level.price > 0) === true ||
+    quote?.bid?.some((level) => level.price > 0) === true;
 
   const timelineChartOption = useMemo(
     () =>
@@ -1046,7 +1089,12 @@ export function StockDetail() {
         initial={{ opacity: 0, y: -20 }}
         animate={{ opacity: 1, y: 0 }}
       >
-        <button className={styles.backBtn} onClick={() => navigate(-1)}>
+        <button
+          className={styles.backBtn}
+          onClick={() => navigate(-1)}
+          aria-label="返回"
+          title="返回"
+        >
           <ArrowLeft size={20} />
         </button>
 
@@ -1203,33 +1251,37 @@ export function StockDetail() {
 
         <div className={styles.sideSection}>
           <Card title="五档盘口">
-            <div className={styles.orderBook}>
-              <div className={styles.askSide}>
-                {[...Array(5)].map((_, index) => {
-                  const ask = quote.ask?.[4 - index];
-                  return (
-                    <div key={`ask-${index}`} className={styles.orderRow}>
-                      <span className={styles.orderLabel}>卖{5 - index}</span>
-                      <span className={`${styles.orderPrice} text-fall`}>
-                        {formatPrice(ask?.price)}
+            {hasOrderBook ? (
+              <div className={styles.orderBook}>
+                <div className={styles.askSide}>
+                  {[...Array(5)].map((_, index) => {
+                    const ask = quote.ask?.[4 - index];
+                    return (
+                      <div key={`ask-${index}`} className={styles.orderRow}>
+                        <span className={styles.orderLabel}>卖{5 - index}</span>
+                        <span className={`${styles.orderPrice} text-fall`}>
+                          {formatPrice(ask?.price)}
+                        </span>
+                        <span className={styles.orderVolume}>{ask?.volume ?? '--'}</span>
+                      </div>
+                    );
+                  })}
+                </div>
+                <div className={styles.bidSide}>
+                  {quote.bid?.slice(0, 5).map((bid, index) => (
+                    <div key={`bid-${index}`} className={styles.orderRow}>
+                      <span className={styles.orderLabel}>买{index + 1}</span>
+                      <span className={`${styles.orderPrice} text-rise`}>
+                        {formatPrice(bid?.price)}
                       </span>
-                      <span className={styles.orderVolume}>{ask?.volume ?? '--'}</span>
+                      <span className={styles.orderVolume}>{bid?.volume ?? '--'}</span>
                     </div>
-                  );
-                })}
+                  ))}
+                </div>
               </div>
-              <div className={styles.bidSide}>
-                {quote.bid?.slice(0, 5).map((bid, index) => (
-                  <div key={`bid-${index}`} className={styles.orderRow}>
-                    <span className={styles.orderLabel}>买{index + 1}</span>
-                    <span className={`${styles.orderPrice} text-rise`}>
-                      {formatPrice(bid?.price)}
-                    </span>
-                    <span className={styles.orderVolume}>{bid?.volume ?? '--'}</span>
-                  </div>
-                ))}
-              </div>
-            </div>
+            ) : (
+              <div className={styles.orderEmpty}>暂无盘口数据</div>
+            )}
           </Card>
 
           {fundFlow && (
@@ -1402,6 +1454,7 @@ export function StockDetail() {
               <div className={styles.alertInputs}>
                 <select
                   className={styles.alertSelect}
+                  aria-label="告警类型"
                   value={alertType}
                   onChange={(event) => setAlertType(event.target.value as AlertType)}
                 >
@@ -1413,6 +1466,7 @@ export function StockDetail() {
                 </select>
                 <input
                   className={styles.alertInput}
+                  aria-label="告警阈值"
                   value={alertValue}
                   onChange={(event) => setAlertValue(event.target.value)}
                   type="number"
@@ -1440,6 +1494,8 @@ export function StockDetail() {
                     <button
                       className={styles.alertDelete}
                       onClick={() => handleDeleteAlert(rule.id)}
+                      aria-label={`删除 ${rule.name} 的告警`}
+                      title="删除告警"
                     >
                       <Trash2 size={14} />
                     </button>

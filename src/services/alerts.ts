@@ -40,7 +40,7 @@ export function formatAlertRule(rule: AlertRule): string {
     case 'change_percent_lte':
       return `涨幅 <= ${rule.value}%`;
     case 'amount_gte':
-      return `成交额 >= ${rule.value}`;
+      return `成交额 >= ${rule.value}万`;
     case 'near_limit_up':
       return `接近涨停 ${rule.value}%`;
     case 'near_limit_down':
