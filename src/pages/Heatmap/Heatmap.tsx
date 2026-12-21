@@ -204,9 +204,13 @@ export function Heatmap() {
   const treemapData = useMemo(() => {
     const tileColor = (item: HeatmapItem) =>
       getTileColor(getColorValue(item, effectiveColorField), effectiveColorField, chartColors, minAlpha);
+    const topBoards = <T extends HeatmapItem>(list: T[]): T[] =>
+      [...list]
+        .sort((a, b) => getSizeValue(b, effectiveSizeField) - getSizeValue(a, effectiveSizeField))
+        .slice(0, config.topK);
 
     if (config.dimension === 'industry') {
-      return industryList.map((item) => ({
+      return topBoards(industryList).map((item) => ({
         name: item.name || '未知',
         value: getSizeValue(item, effectiveSizeField),
         code: item.code,
@@ -223,7 +227,7 @@ export function Heatmap() {
     }
 
     if (config.dimension === 'concept') {
-      return conceptList.map((item) => ({
+      return topBoards(conceptList).map((item) => ({
         name: item.name || '未知',
         value: getSizeValue(item, effectiveSizeField),
         code: item.code,
@@ -257,6 +261,7 @@ export function Heatmap() {
     return [];
   }, [
     config.dimension,
+    config.topK,
     industryList,
     conceptList,
     stockQuotes,
@@ -270,6 +275,13 @@ export function Heatmap() {
   const chartOption = useMemo(() => {
     const { rise, fall, flat, bgElevated, bgCard, borderPrimary, textPrimary, textTertiary, accent } =
       chartColors;
+    const escapeHtml = (value: unknown) =>
+      String(value)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
 
     return {
       backgroundColor: 'transparent',
@@ -284,7 +296,7 @@ export function Heatmap() {
           const data = params.data;
           if (!data || !data.name) return '';
 
-          let content = `<div style="font-weight:600;font-size:13px;margin-bottom:6px;color:${textPrimary};">${data.name}</div>`;
+          let content = `<div style="font-weight:600;font-size:13px;margin-bottom:6px;color:${textPrimary};">${escapeHtml(data.name)}</div>`;
 
           if (data.changePercent !== undefined && data.changePercent !== null) {
             const changePercent = data.changePercent as number;
@@ -299,7 +311,7 @@ export function Heatmap() {
           if (data.leadingStock) {
             const leadingChange = data.leadingStockChangePercent as number | null;
             const leadingColor = leadingChange != null && leadingChange > 0 ? rise : leadingChange != null && leadingChange < 0 ? fall : flat;
-            content += `<div style="margin-top:8px;padding-top:8px;border-top:1px solid ${borderPrimary};"><span style="color:${textTertiary};font-size:11px">领涨</span><div style="margin-top:2px;display:flex;justify-content:space-between;"><span>${data.leadingStock}</span><span style="color:${leadingColor}">${leadingChange != null ? formatPercent(leadingChange) : ''}</span></div></div>`;
+            content += `<div style="margin-top:8px;padding-top:8px;border-top:1px solid ${borderPrimary};"><span style="color:${textTertiary};font-size:11px">领涨</span><div style="margin-top:2px;display:flex;justify-content:space-between;"><span>${escapeHtml(data.leadingStock)}</span><span style="color:${leadingColor}">${leadingChange != null ? formatPercent(leadingChange) : ''}</span></div></div>`;
           }
 
           if (data.riseCount !== undefined && data.riseCount !== null) {
